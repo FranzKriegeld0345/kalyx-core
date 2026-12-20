@@ -91,8 +91,10 @@ final readonly class RoutePattern
             }
 
             $value = (string) $values[$name];
+            $encoded = rawurlencode($value);
 
-            if (!preg_match('~^' . $this->parameters[$name] . '$~', $value)) {
+            // Checked in encoded form, the same form match() sees in a request path.
+            if (!preg_match('~^' . $this->parameters[$name] . '$~', $encoded)) {
                 throw new \InvalidArgumentException(sprintf(
                     'Value "%s" for {%s} does not match %s in "%s".',
                     $value,
@@ -104,7 +106,7 @@ final readonly class RoutePattern
 
             unset($rest[$name]);
 
-            return rawurlencode($value);
+            return $encoded;
         }, $this->path);
 
         return (string) $path;

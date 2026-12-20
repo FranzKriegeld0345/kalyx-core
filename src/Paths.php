@@ -21,6 +21,7 @@ final readonly class Paths
         'layers' => 'src/Layers',
         'records' => 'src/Records',
         'reactions' => 'src/Reactions',
+        'commands' => 'src/Commands',
         'routes' => 'paths',
         'screens' => 'screens',
         'settings' => 'settings',
@@ -81,7 +82,12 @@ final readonly class Paths
         return $this->resolve('reactions', $path);
     }
 
-    /** Route files (`paths/web.php`). */
+    public function commands(string $path = ''): string
+    {
+        return $this->resolve('commands', $path);
+    }
+
+    /** Route files (`paths/web.php`, `paths/console.php`). */
     public function routes(string $path = ''): string
     {
         return $this->resolve('routes', $path);

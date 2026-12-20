@@ -145,6 +145,16 @@ final class RouterTest extends TestCase
         $urls->route('vod.show', ['id' => 'abc']);
     }
 
+    public function testValuesWithSlashesRoundTrip(): void
+    {
+        $router = new Router();
+        $router->get('/hello/{name}', HomeHandler::class, name: 'hello');
+        $url = new Urls($router)->route('hello', ['name' => '</script>']);
+
+        self::assertSame('/hello/%3C%2Fscript%3E', $url);
+        self::assertSame(['name' => '</script>'], $router->match('GET', $url)->parameters);
+    }
+
     public function testPatternsWithQuantifiers(): void
     {
         $router = new Router();

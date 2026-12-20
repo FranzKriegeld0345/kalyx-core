@@ -14,6 +14,7 @@ use Kalyx\Core\Http\Middleware\ErrorHandling;
 use Kalyx\Core\Http\Middleware\RequestId;
 use Kalyx\Core\Http\Middleware\SecurityHeaders;
 use Kalyx\Core\Http\RouteHandler;
+use Kalyx\Core\Http\Routing\RouteLoader;
 use Kalyx\Core\Http\Routing\Router;
 use Kalyx\Core\Http\Routing\Urls;
 use Nyholm\Psr7\Factory\Psr17Factory;
@@ -67,24 +68,9 @@ final class CoreProvider implements ServiceProvider
             $paths = $c->make(Paths::class);
             $cache = $paths->cache('routes.php');
 
-            if (is_file($cache)) {
-                return Router::fromCache($cache);
-            }
-
-            $router = new Router();
-            $file = $paths->routes('web.php');
-
-            if (is_file($file)) {
-                $routes = (static fn (string $file): mixed => require $file)($file);
-
-                if (!$routes instanceof \Closure) {
-                    throw new \UnexpectedValueException(sprintf('%s must return a closure: static function (Router $routes): void.', $file));
-                }
-
-                $c->call($routes, '__invoke', [], [Router::class => $router]);
-            }
-
-            return $router;
+            return is_file($cache)
+                ? Router::fromCache($cache)
+                : new RouteLoader($c)->fromFile($paths->routes('web.php'));
         });
 
         $container->bind(Urls::class, static fn (Container $c): Urls => new Urls(
