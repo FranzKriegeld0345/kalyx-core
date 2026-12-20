@@ -25,6 +25,9 @@ final class Container implements ContainerInterface
     /** @var array<string, true> */
     private array $building = [];
 
+    /** @var array<string, list<\Closure(mixed, Container): mixed>> */
+    private array $extenders = [];
+
     public function __construct()
     {
         $this->instances[self::class] = $this;
@@ -49,6 +52,22 @@ final class Container implements ContainerInterface
     {
         $this->definitions[$id] = new Definition($id, static fn (): mixed => $value, true, Source::capture());
         $this->instances[$id] = $value;
+    }
+
+    /**
+     * Change a service after it is built: the closure gets the service and returns it
+     * (or a replacement). Used by packages to add to another package's registry, for
+     * example console commands. Extenders run in the order they were added.
+     *
+     * @param \Closure(mixed, Container): mixed $extender
+     */
+    public function extend(string $id, \Closure $extender): void
+    {
+        if (array_key_exists($id, $this->instances) && $id !== self::class && $id !== ContainerInterface::class) {
+            $this->instances[$id] = $extender($this->instances[$id], $this);
+        }
+
+        $this->extenders[$id][] = $extender;
     }
 
     public function has(string $id): bool
@@ -83,6 +102,10 @@ final class Container implements ContainerInterface
                 $definition->concrete === $id => $this->build($id),
                 default => $this->get($definition->concrete),
             };
+
+            foreach ($this->extenders[$id] ?? [] as $extender) {
+                $value = $extender($value, $this);
+            }
         } finally {
             unset($this->building[$id]);
         }

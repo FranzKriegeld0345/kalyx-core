@@ -109,6 +109,30 @@ final class ContainerTest extends TestCase
         self::assertSame('2026-12-20#7', $result);
     }
 
+    public function testExtendChangesAServiceWhenItIsBuilt(): void
+    {
+        $container = new Container();
+        $container->bind(\ArrayObject::class, static fn (): \ArrayObject => new \ArrayObject(['core']));
+        $container->extend(\ArrayObject::class, static function (mixed $list): mixed {
+            \assert($list instanceof \ArrayObject);
+            $list->append('db');
+
+            return $list;
+        });
+
+        self::assertSame(['core', 'db'], $container->make(\ArrayObject::class)->getArrayCopy());
+
+        // Already built: the extender runs at once, and only once.
+        $container->extend(\ArrayObject::class, static function (mixed $list): mixed {
+            \assert($list instanceof \ArrayObject);
+            $list->append('mongo');
+
+            return $list;
+        });
+
+        self::assertSame(['core', 'db', 'mongo'], $container->make(\ArrayObject::class)->getArrayCopy());
+    }
+
     public function testDefinitionsRememberWhereTheyWereMade(): void
     {
         $container = new Container();
