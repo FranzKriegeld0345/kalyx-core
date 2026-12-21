@@ -18,4 +18,24 @@ final readonly class RouteMatch
         public array $parameters,
     ) {
     }
+
+    /**
+     * The attributes of one kind on the matched handler: the class's first, then the method's.
+     *
+     * @template T of object
+     * @param class-string<T> $attribute
+     * @return list<T>
+     */
+    public function attributes(string $attribute): array
+    {
+        $found = [];
+
+        foreach ([new \ReflectionClass($this->route->handler), new \ReflectionMethod($this->route->handler, $this->route->action)] as $target) {
+            foreach ($target->getAttributes($attribute, \ReflectionAttribute::IS_INSTANCEOF) as $reflection) {
+                $found[] = $reflection->newInstance();
+            }
+        }
+
+        return $found;
+    }
 }

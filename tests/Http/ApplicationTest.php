@@ -52,6 +52,20 @@ final class ApplicationTest extends TestCase
         self::assertMatchesRegularExpression('/^[0-9a-f]{16}$/', $response->getHeaderLine('X-Request-Id'));
     }
 
+    public function testErrorPagesHaveTheSecurityHeadersToo(): void
+    {
+        $response = $this->request('GET', '/nowhere', debug: false);
+
+        self::assertSame('nosniff', $response->getHeaderLine('X-Content-Type-Options'));
+
+        // The built-in page allows exactly its own style block.
+        preg_match('~<style>(.*)</style>~s', (string) $response->getBody(), $match);
+        self::assertStringContainsString(
+            "'sha256-" . base64_encode(hash('sha256', $match[1] ?? '', true)) . "'",
+            $response->getHeaderLine('Content-Security-Policy'),
+        );
+    }
+
     public function testHttpExceptionsBecomeTheirStatus(): void
     {
         self::assertSame(404, $this->request('GET', '/nowhere')->getStatusCode());

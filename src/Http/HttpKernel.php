@@ -31,6 +31,20 @@ final readonly class HttpKernel implements RequestHandlerInterface
     }
 
     /**
+     * The same kernel with more global middleware, run after the existing ones (closest to
+     * the route). For service providers, through Container::extend(). A class that is
+     * already in the list keeps its place.
+     *
+     * @param class-string<MiddlewareInterface> ...$middleware
+     */
+    public function withMiddleware(string ...$middleware): self
+    {
+        $new = array_filter($middleware, fn (string $class): bool => !in_array($class, $this->middleware, true));
+
+        return new self($this->container, $this->routes, [...$this->middleware, ...array_values($new)]);
+    }
+
+    /**
      * @return list<MiddlewareInterface|class-string<MiddlewareInterface>>
      */
     public function middleware(): array

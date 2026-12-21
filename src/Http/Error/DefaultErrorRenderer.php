@@ -14,6 +14,9 @@ use Psr\Http\Message\ServerRequestInterface;
  */
 final readonly class DefaultErrorRenderer implements ErrorRenderer
 {
+    private const string STYLE = 'body{font:16px/1.5 system-ui,sans-serif;max-width:60rem;margin:4rem auto;padding:0 1.5rem;color:#1b1b1f}'
+        . 'pre{overflow:auto;background:#f4f4f5;padding:1rem;font-size:13px}small{color:#71717a}';
+
     public function __construct(private Responses $responses)
     {
     }
@@ -58,16 +61,20 @@ final readonly class DefaultErrorRenderer implements ErrorRenderer
 
         $html = sprintf(
             '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>%1$d %2$s</title>'
-            . '<style>body{font:16px/1.5 system-ui,sans-serif;max-width:60rem;margin:4rem auto;padding:0 1.5rem;color:#1b1b1f}'
-            . 'pre{overflow:auto;background:#f4f4f5;padding:1rem;font-size:13px}small{color:#71717a}</style></head>'
+            . '<style>%5$s</style></head>'
             . '<body><h1>%1$d %2$s</h1>%3$s%4$s</body></html>',
             $status,
             $e($title),
             $requestId !== null ? '<p><small>Request ' . $e($requestId) . '</small></p>' : '',
             $details,
+            self::STYLE,
         );
 
-        return $this->responses->html($html, $status);
+        // This page needs nothing but its own style block, so its policy allows exactly that.
+        return $this->responses->html($html, $status)->withHeader('Content-Security-Policy', sprintf(
+            "default-src 'none'; style-src 'sha256-%s'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+            base64_encode(hash('sha256', self::STYLE, true)),
+        ));
     }
 
     private static function title(int $status): string

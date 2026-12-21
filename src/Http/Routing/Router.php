@@ -7,6 +7,7 @@ namespace Kalyx\Core\Http\Routing;
 use Kalyx\Core\Http\Exception\MethodNotAllowed;
 use Kalyx\Core\Http\Exception\NotFound;
 use Kalyx\Core\Http\Routing\Attribute\Prefix;
+use Kalyx\Core\Http\Routing\Attribute\UsesMiddleware;
 use Kalyx\Core\Http\Routing\Attribute\Route;
 use Kalyx\Core\Support\Source;
 use Psr\Http\Server\MiddlewareInterface;
@@ -97,7 +98,7 @@ final class Router
             $class,
             $action,
             $name === null ? null : $this->namePrefix . $name,
-            [...$this->middleware, ...$middleware],
+            [...$this->middleware, ...self::fromAttributes($class, $action), ...$middleware],
             RoutePattern::compile($this->join($this->prefix, $path)),
             Source::capture(),
         ));
@@ -146,13 +147,38 @@ final class Router
                         $class,
                         $method->getName(),
                         $route->name === null ? null : $this->namePrefix . $prefix->name . $route->name,
-                        [...$this->middleware, ...$prefix->middleware, ...$route->middleware],
+                        [
+                            ...$this->middleware,
+                            ...$prefix->middleware,
+                            ...self::fromAttributes($class, $method->getName()),
+                            ...$route->middleware,
+                        ],
                         RoutePattern::compile($path),
                         Source::ofMethod($method),
                     ));
                 }
             }
         }
+    }
+
+    /**
+     * Middleware asked for by attributes on the handler class and method, class first.
+     *
+     * @param class-string $class
+     * @return list<class-string<MiddlewareInterface>>
+     */
+    private static function fromAttributes(string $class, string $action): array
+    {
+        $middleware = [];
+
+        foreach ([new \ReflectionClass($class), new \ReflectionMethod($class, $action)] as $target) {
+            foreach ($target->getAttributes(UsesMiddleware::class, \ReflectionAttribute::IS_INSTANCEOF) as $attribute) {
+                $middleware[] = $attribute->newInstance()::middleware();
+            }
+        }
+
+        // Two #[RateLimit] on one method are read by the same middleware.
+        return array_values(array_unique($middleware));
     }
 
     /**

@@ -42,8 +42,9 @@ final class CoreProvider implements ServiceProvider
     /** @var list<class-string<MiddlewareInterface>> */
     public const array DEFAULT_MIDDLEWARE = [
         RequestId::class,
-        ErrorHandling::class,
+        // Outside ErrorHandling, so error pages get the headers too.
         SecurityHeaders::class,
+        ErrorHandling::class,
     ];
 
     public function register(Container $container): void
